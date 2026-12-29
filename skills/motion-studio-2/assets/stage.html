@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Motion Studio 2 starter: ONE scene description, FOUR ways to draw it, one clock.
+     Open it in a browser. Keys 1 2 3 4: sketch, colour, light, final.
+     ?pass=sketch|colour|light|final  &t=2.5 freezes a moment.  The scripts talk to window.studio.
+     To make your own shot: change scene(t). The four passes below keep working. -->
+<meta charset="utf-8"><title>Lighthouse, four passes</title>
+<style>html,body{margin:0;height:100%;background:#15130f;display:grid;place-items:center;overflow:hidden}canvas{max-width:100vw;max-height:100vh;display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const q=new URLSearchParams(location.search),W=1280,H=800,cv=document.getElementById('c'),PASSES=['sketch','colour','light','final'],LOOP=8,TAU=Math.PI*2;
+const K=+(q.get('scale')||1);cv.width=W*K;cv.height=H*K;let g=cv.getContext('2d');
+const rnd=s=>{let a=s*1664525+1013904223|0;return()=>{a=Math.imul(a^a>>>15,a|1);a^=a+Math.imul(a^a>>>7,a|61);return((a^a>>>14)>>>0)/4294967296}};   // seeded: the same number every time
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,k)=>a+(b-a)*k,hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),rgb=(c,k=1)=>`rgb(${c.map(v=>cl(v*k,0,255)|0)})`;
+const poly=(p,close=1)=>{const d=new Path2D();p.forEach((a,i)=>i?d.lineTo(...a):d.moveTo(...a));if(close)d.closePath();return d},circle=(x,y,r)=>{const d=new Path2D();d.arc(x,y,r,0,TAU);return d},box=(x,y,w,h,r=0)=>{const d=new Path2D();d.roundRect(x,y,w,h,r);return d};
+const ridge=(y,amp,seed,step=26,peak=0)=>{const r=rnd(seed),p=[[-60,H+60]];for(let x=-60;x<=W+60;x+=step){const e=peak?Math.exp(-(((x-peak)/160)**2))*170:0;p.push([x,y-e-(r()-.35)*amp*(1+e/90)])}p.push([W+60,H+60]);return poly(p)};
+// fixed geometry is built once
+const STARS=(()=>{const r=rnd(8);return Array.from({length:120},()=>[r()*W,r()*380,.5+r()*1.4,r()*TAU])})(),HILL=ridge(545,34,3,34),ROCK=ridge(640,40,11,22,430),LAMP=[430,214];
+const wave=(y,amp,len,sp,t,seed)=>{const p=[[-20,H+20]];for(let x=-20;x<=W+20;x+=10)p.push([x,y+amp*Math.sin(x/len+t/LOOP*TAU*sp+seed)+amp*.45*Math.sin(x/len*2.3-t/LOOP*TAU*sp+seed*2)]);p.push([W+20,H+20]);return poly(p)};
+// ------------------------------------------------------------------ THE SCENE
+// each thing: d path, c colour, z depth 0 far..1 near, k how much the low sun hits it, glow = it makes its own light, m = move [x,y,angle,pivot]
+function scene(t){const a=t/LOOP*TAU,o=[],add=(d,c,z,k=.5,x={})=>o.push({d,c:hex(c),z,k,...x});
+ add(circle(930,196,58),'#FFE9C4',0,1,{glow:.9});
+ [[170,150,1],[760,118,.8],[1090,300,1.2],[330,330,.7]].forEach(([x,y,s],i)=>{const d=new Path2D(),X=x+18*Math.sin(a+i);for(const[u,v,r]of[[0,0,34],[42,-14,44],[92,0,36],[132,8,24]])d.addPath(circle(X+u*s,y+v*s,r*s));d.addPath(box(X-30*s,y+2*s,190*s,32*s,16*s));add(d,'#C9707A',.08,.8)});
+ add(HILL,'#6B4470',.18,.4);add(wave(566,3,60,1,t,1),'#7A4A74',.3,.7,{sea:1});
+ // tower
+ const T=(y0,y1)=>{const w=y=>mix(38,62,(y-250)/360);return poly([[430-w(y0),y0],[430+w(y0),y0],[430+w(y1),y1],[430-w(y1),y1]])};for(let i=0;i<6;i++)add(T(250+i*60,310+i*60),i%2?'#C8442A':'#F6EBDD',.5,.9,{round:[430,62]});
+ add(box(376,240,108,14,4),'#2A2028',.52,.6);for(let i=0;i<7;i++)add(box(380+i*16,222,3,20),'#2A2028',.52,.4);
+ add(box(402,186,56,56,5),'#FFD98A',.53,1,{glow:1.25});add(box(428,186,4,56),'#2A2028',.54,.5);add(poly([[390,188],[430,146],[470,188]]),'#2A2028',.54,.8);add(circle(430,142,6),'#2A2028',.54,.8);
+ [330,450].forEach(y=>add(box(421,y,18,28,9),'#FFC46B',.55,1,{glow:.8}));
+ // keeper's house
+ add(box(505,520,150,84),'#E9D3B4',.56,.8);add(poly([[490,524],[522,470],[640,470],[672,524]]),'#4A2F3E',.57,.9);add(box(608,452,18,34),'#4A2F3E',.56,.7);add(box(528,545,34,30,3),'#FFC46B',.58,1,{glow:1});add(box(598,542,30,62,4),'#8A3A2A',.58,.6);
+ for(let i=0;i<4;i++){const u=((t/LOOP*2+i/4)%1);add(circle(617+u*46+8*Math.sin(u*7+i),446-u*90,6+u*15),'#D9A7A0',.55,.7,{al:.55*(1-u)*cl(u*6)})}
+ add(ROCK,'#3B2A3C',.6,.55);
+ // sea, boat between the waves
+ add(wave(668,6,74,-1,t,2),'#54406F',.7,.8,{sea:1});
+ const bx=905+14*Math.sin(a),by=674+6*Math.sin(a*2+1),an=.05*Math.sin(a*2);const m=[bx,by,an];add(poly([[-88,0],[96,0],[66,40],[-58,40]]),'#A8341F',.8,.9,{m});add(box(-3,-150,6,152),'#2A2028',.8,.6,{m});add(poly([[8,-146],[8,-14],[92,-14]]),'#F6EBDD',.81,1,{m});add(poly([[-8,-120],[-8,-14],[-62,-14]]),'#E9B39F',.81,.9,{m});add(circle(74,-8,6),'#FFD98A',.82,1,{m,glow:1});
+ add(wave(708,9,92,1,t,4),'#3D3360',.86,.8,{sea:1});add(wave(756,12,120,-1,t,6),'#2A254A',.95,.7,{sea:1});return o}
+const beamA=t=>t/LOOP*TAU;                                                                                   // the lamp turns once per loop
+function beam(t,s){const a=beamA(t),x=Math.cos(a),wide=30+130*Math.abs(x),L=1250*x;if(Math.abs(x)<.04)return;const G=g.createLinearGradient(LAMP[0],0,LAMP[0]+L,0);G.addColorStop(0,`rgba(255,226,160,${s})`);G.addColorStop(.5,`rgba(255,210,140,${s*.35})`);G.addColorStop(1,'rgba(255,200,130,0)');g.fillStyle=G;const y=LAMP[1];g.fill(poly([[LAMP[0],y-8],[LAMP[0]+L,y-wide],[LAMP[0]+L,y+wide*1.35],[LAMP[0],y+8]]))}
+const put=(s,f)=>{g.save();if(s.al!=null)g.globalAlpha*=s.al;if(s.m){g.translate(s.m[0],s.m[1]);g.rotate(s.m[2])}f();g.restore()};
+const vgrad=(...c)=>{const G=g.createLinearGradient(0,0,0,H);c.forEach(([p,v])=>G.addColorStop(p,v));return G};
+const PAPER=(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=rnd(5);for(let i=0;i<9000;i++){x.fillStyle=r()<.5?'rgba(120,90,60,.05)':'rgba(255,255,255,.22)';x.fillRect(r()*W,r()*H,1+r()*2.5,1)}return c})();
+const GRAIN=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),r=rnd(9),d=x.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){const v=r()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=20}x.putImageData(d,0,0);return c})();
+// ------------------------------------------------------------------ THE PASSES
+const DRAW={
+ sketch(t){g.fillStyle='#F6F0E4';g.fillRect(0,0,W,H);g.drawImage(PAPER,0,0);const k=Math.floor(t*6);                    // the pencil line is redrawn 6 times a second
+  g.strokeStyle='rgba(200,68,42,.35)';g.lineWidth=1.5;g.beginPath();[W/3,W*2/3].forEach(x=>{g.moveTo(x,0);g.lineTo(x,H)});[H/3,H*2/3].forEach(y=>{g.moveTo(0,y);g.lineTo(W,y)});g.stroke();
+  scene(t).forEach((s,i)=>put(s,()=>{g.fillStyle='#F6F0E4';if(!s.sea)g.fill(s.d);const r=rnd(i*7+k);for(let j=0;j<2;j++){g.save();g.translate((r()-.5)*2.4,(r()-.5)*2.4);g.strokeStyle=`rgba(32,24,22,${s.sea?.4:j?.38:.85})`;g.lineWidth=(j?1.2:2.2)*(.7+s.z*.6);g.stroke(s.d);g.restore()}
+   if(s.k<.65&&!s.sea&&!s.glow){g.save();g.clip(s.d);g.strokeStyle='rgba(32,24,22,.26)';g.lineWidth=1.1;g.beginPath();for(let x=-H;x<W+H;x+=9){g.moveTo(x,s.m?-200:0);g.lineTo(x-H*.6,H)}g.stroke();g.restore()}}))},
+ colour(t){g.fillStyle='#E88A6A';g.fillRect(0,0,W,H);g.fillStyle='#8A4A78';g.fillRect(0,0,W,330);g.fillStyle='#3E2A5A';g.fillRect(0,0,W,150);scene(t).forEach(s=>put(s,()=>{g.fillStyle=rgb(s.c);g.fill(s.d)}));},
+ light(t){g.fillStyle=vgrad([0,'#1E1A1C'],[.7,'#6A5F5C'],[1,'#2A2527']);g.fillRect(0,0,W,H);beam(t,.55);scene(t).forEach(s=>put(s,()=>{const v=s.glow?250:60+130*s.k*(.6+.4*(1-s.z));g.fillStyle=rgb([v,v*.97,v*.93]);if(s.glow){g.shadowColor='rgba(255,240,215,.9)';g.shadowBlur=50*s.glow*K}g.fill(s.d);g.shadowBlur=0;shade(s,.6)}))},
+ final(t){g.fillStyle=vgrad([0,'#1C1738'],[.28,'#5A3268'],[.52,'#C75E62'],[.70,'#F7A067']);g.fillRect(0,0,W,H);
+  for(const[x,y,r,f]of STARS){g.globalAlpha=cl(1-y/330)*(.45+.55*Math.sin(t/LOOP*TAU*3+f)**2);g.fillStyle='#FFF1DA';g.fill(circle(x,y,r))}g.globalAlpha=1;
+  const S=scene(t);S.forEach((s,i)=>put(s,()=>{const haze=(1-s.z)*.34*(s.glow?0:1),c=s.c.map((v,j)=>mix(v*(.70+.42*s.k),[240,140,110][j],haze));g.fillStyle=rgb(c);if(s.glow){g.shadowColor=rgb(s.c);g.shadowBlur=70*s.glow*K}g.fill(s.d);if(s.glow&&s.z)g.fill(s.d);g.shadowBlur=0;shade(s,.42);
+   if(s.sea){g.save();g.clip(s.d);const y0=560+s.z*200;for(let j=0;j<46;j++){const r=rnd(j*13+i),x=930+(r()-.5)*(120+260*s.z),y=y0-30+r()*70,w=(20+r()*70)*(.5+.5*Math.sin(t/LOOP*TAU*2+j));g.fillStyle=`rgba(255,214,160,${.34*(1-Math.abs(x-930)/260)})`;if(w>0)g.fillRect(x-w/2,y,w,2.4)}g.restore();g.strokeStyle='rgba(255,196,160,.30)';g.lineWidth=2;g.stroke(s.d)}}));
+  g.globalCompositeOperation='screen';beam(t,.62);const R=g.createRadialGradient(...LAMP,4,...LAMP,190+120*Math.max(0,Math.sin(beamA(t))));R.addColorStop(0,'rgba(255,226,150,.85)');R.addColorStop(.25,'rgba(255,190,110,.28)');R.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=R;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over';
+  const V=g.createRadialGradient(W/2,H*.46,H*.4,W/2,H/2,W*.66);V.addColorStop(0,'rgba(20,8,30,0)');V.addColorStop(1,'rgba(20,8,30,.5)');g.fillStyle=V;g.fillRect(0,0,W,H);const n=Math.floor(t*24)*97;for(let y=-(n%256);y<H;y+=256)for(let x=-((n*3)%256);x<W;x+=256)g.drawImage(GRAIN,x,y)}
+};
+// form shadow: the sun is low on the right, so the left side of every thing falls dark
+function shade(s,k){if(s.glow||s.sea)return;g.save();g.clip(s.d);let G;if(s.round){const[x,r]=s.round;G=g.createLinearGradient(x-r,0,x+r,0);G.addColorStop(0,`rgba(24,10,34,${k*1.5>1?1:k*1.5})`);G.addColorStop(.62,'rgba(24,10,34,0)');G.addColorStop(.86,`rgba(255,226,190,${k*.5})`);G.addColorStop(1,`rgba(24,10,34,${k*.4})`)}else{G=g.createLinearGradient(0,s.m?-150:430,0,s.m?50:800);G.addColorStop(0,`rgba(255,214,180,${k*.28})`);G.addColorStop(.4,'rgba(24,10,34,0)');G.addColorStop(1,`rgba(24,10,34,${k*1.3})`)}g.fillStyle=G;g.fillRect(-200,-200,W+400,H+400);g.restore()}
+let pass=PASSES.includes(q.get('pass'))?q.get('pass'):'final';const fixed=q.has('t');
+window.studio={width:W,height:H,fps:30,duration:LOOP,passes:PASSES,ready:Promise.resolve(),
+ seek(t,p){if(p)pass=p;const z=pass==='final'?1.02+.02*Math.cos(t/LOOP*TAU):1;g.setTransform(K,0,0,K,0,0);g.save();g.translate(W/2,H/2);g.scale(z,z);g.translate(-W/2,-H/2);DRAW[pass](t%LOOP);g.restore()}};
+studio.seek(+(q.get('t')||0));addEventListener('keydown',e=>{const i='1234'.indexOf(e.key);if(i>=0){pass=PASSES[i];document.title=PASSES[i];if(fixed)studio.seek(+q.get('t'))}});
+if(!fixed)requestAnimationFrame(function f(n){studio.seek(n/1000%LOOP);requestAnimationFrame(f)});
+</script>
