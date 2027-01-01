@@ -56,7 +56,7 @@ If the answer is no, it goes back one pass. It is not allowed to hide a weak ske
 | [`scripts/motion.py`](skills/motion-studio-2/scripts/motion.py) | finds dead time, sudden jumps and loops that do not close |
 | [`examples/`](examples) | 3 prompts ready to paste: [Glass train above the clouds](examples/01-glass-train-above-the-clouds.md), [Angry little sun](examples/02-angry-little-sun.md), [3D katana](examples/03-3d-katana.md) |
 
-The other 17 prompts are on [the page](https://www.senyo-labs.xyz/motion-studio_v2). Free, it opens with the link of our post and a follow.
+The other 17 prompts are on [the page](https://www.senyo-labs.xyz/motion-studio_v2). Free, no sign-up, the page opens at once.
 
 <h3><img src="assets/head-repos.webp" width="100%" alt="The 20 repos"></h3>
 
